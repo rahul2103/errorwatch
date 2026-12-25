@@ -1,0 +1,10 @@
+<h1><%= h @issue.exception_class || "Message" %></h1>
+<p>Status: <%= h @issue.status %></p>
+
+<% @occurrences.each do |occurrence| %>
+  <section>
+    <h2><%= h occurrence.occurred_at %></h2>
+    <p><%= h occurrence.message %></p>
+    <pre><%= h occurrence.backtrace %></pre>
+  </section>
+<% end %>

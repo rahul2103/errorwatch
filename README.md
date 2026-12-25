@@ -1,43 +1,60 @@
 # Errorwatch
 
-TODO: Delete this and the text below, and describe your gem
-
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/errorwatch`. To experiment with that code, run `bin/console` for an interactive prompt.
+Errorwatch is a self-hosted Rails error tracker that stores issues and occurrences in the host application's database.
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
+Add the gem to the host application's Gemfile:
 
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+```ruby
+gem "errorwatch", path: "../gems/errorwatch"
 ```
 
-If bundler is not being used to manage dependencies, install the gem by executing:
+Then run:
 
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+```sh
+bundle install
+bin/rails errorwatch:install:migrations
+bin/rails db:migrate
 ```
 
-## Usage
+Configure dashboard authorization and mount the engine:
 
-TODO: Write usage instructions here
+```ruby
+Errorwatch.configure do |config|
+  config.dashboard_authorization = ->(controller, _request) {
+    controller.respond_to?(:current_user) && controller.current_user&.admin?
+  }
+end
 
-## Development
+mount Errorwatch::Engine => "/errorwatch"
+```
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+The dashboard is denied by default until authorization is configured.
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+## Capture
 
-## Contributing
+```ruby
+Errorwatch.capture_exception(exception, context: { user_id: current_user&.id })
+Errorwatch.capture_message("Import failed", context: { import_id: import.id })
+```
 
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/errorwatch. This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [code of conduct](https://github.com/[USERNAME]/errorwatch/blob/main/CODE_OF_CONDUCT.md).
+Unhandled request and Active Job exceptions are captured automatically. Rescued
+exceptions require an explicit capture call.
 
-## License
+Rack escapes and unmatched routes are also reported. Capturing does not change
+the original response or re-raise an exception that Rails would normally handle.
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+## Retention
 
-## Code of Conduct
+Occurrences default to 30 days. Configure it and run cleanup:
 
-Everyone interacting in the Errorwatch project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/[USERNAME]/errorwatch/blob/main/CODE_OF_CONDUCT.md).
+```ruby
+Errorwatch.configure { |config| config.retention_days = 30 }
+```
+
+```sh
+bin/rails errorwatch:cleanup
+```
+
+Issue records and lifetime summaries are retained when occurrence details expire.

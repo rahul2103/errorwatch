@@ -1,0 +1,5 @@
+<h1>Errorwatch issues</h1>
+<div id="errorwatch-issues" data-poll-url="<%= h poll_path %>">
+  <%= render "table", issues: @issues %>
+</div>
+<%= javascript_include_tag "errorwatch/poll" %>

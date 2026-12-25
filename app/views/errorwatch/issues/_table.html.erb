@@ -1,0 +1,16 @@
+<table>
+  <thead>
+    <tr><th>Exception</th><th>Environment</th><th>Status</th><th>Count</th><th>Last seen</th></tr>
+  </thead>
+  <tbody>
+    <% issues.each do |issue| %>
+      <tr>
+        <td><%= link_to h(issue.exception_class || "Message"), issue_path(issue) %></td>
+        <td><%= h issue.environment %></td>
+        <td><%= h issue.status %></td>
+        <td><%= issue.occurrences_count %></td>
+        <td><%= h issue.last_seen_at %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
