@@ -12,7 +12,7 @@ but the capture integrations have currently been tested only with Rails 8.1.
 Add the gem to the host application's Gemfile:
 
 ```ruby
-gem "errorwatch", path: "../gems/errorwatch"
+gem "errorwatch", "~> 1.0"
 ```
 
 Then run:
