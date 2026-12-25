@@ -146,7 +146,16 @@ Run the gem specs from the gem directory:
 bundle exec rspec
 ```
 
-Run the host application's tests from its directory:
+The gem suite uses its own minimal Rails application and in-memory SQLite
+database to test capture and the dashboard. It does not require the separate
+host application. RSpec prints Ruby line coverage by file and writes a detailed
+report to `coverage/index.html`; GitHub Actions also uploads that report.
+Coverage excludes ERB and JavaScript. Installing the gem does not automatically
+run its specs. The version file may show as uncovered because Bundler loads it
+before coverage starts.
+
+Run the host application's smoke tests from its directory to check the local
+integration:
 
 ```sh
 bin/rails test
