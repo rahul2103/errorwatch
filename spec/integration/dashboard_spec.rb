@@ -204,4 +204,59 @@ RSpec.describe "Errorwatch dashboard", type: :request do
 
     expect(response).to have_http_status(:not_found)
   end
+
+  it "updates valid statuses, rejects invalid statuses, and soft-deletes issues" do
+    issue = Errorwatch::Issue.create!(
+      fingerprint: "actions", environment: "test", status: "Open", active_slot: "active",
+      occurrences_count: 0, first_seen_at: Time.current, last_seen_at: Time.current
+    )
+
+    get "/errorwatch/issues/#{issue.id}"
+    token = response.parsed_body.at_css("meta[name='csrf-token']")["content"]
+    headers = { "HTTP_X_CSRF_TOKEN" => token }
+
+    patch "/errorwatch/issues/#{issue.id}", params: { status: "Resolved" }, headers: headers
+    expect(response).to redirect_to("/errorwatch/issues/#{issue.id}")
+    expect(issue.reload.status).to eq("Resolved")
+
+    patch "/errorwatch/issues/#{issue.id}", params: { status: "Invalid" }, headers: headers
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(issue.reload.status).to eq("Resolved")
+
+    delete "/errorwatch/issues/#{issue.id}", headers: headers
+    expect(response).to redirect_to("/errorwatch/issues")
+    expect(issue.reload.deleted_at).not_to be_nil
+    expect(issue.active_slot).to be_nil
+    get "/errorwatch/issues"
+    assert_select ".ew-issue-link[href='/errorwatch/issues/#{issue.id}']", count: 0
+  end
+
+  it "filters issues by each supported time period" do
+    issue = Errorwatch::Issue.create!(
+      fingerprint: "time-filter", environment: "test", status: "Open", active_slot: "active",
+      exception_class: "RecentError", occurrences_count: 0, first_seen_at: Time.current, last_seen_at: Time.current
+    )
+
+    %w[today 7d 30d month last_month quarter ytd].each do |period|
+      get "/errorwatch/issues", params: { time: period }
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("RecentError")
+    end
+
+    issue.update!(last_seen_at: 2.years.ago)
+    get "/errorwatch/issues", params: { time: "today" }
+    expect(response.body).not_to include("RecentError")
+  end
+
+  it "denies dashboard access when the authorization policy raises" do
+    previous = Errorwatch.configuration.dashboard_authorization
+    Errorwatch.configuration.dashboard_authorization = ->(*) { raise "policy failure" }
+    allow(Rails.logger).to receive(:error)
+
+    get "/errorwatch/issues"
+    expect(response).to have_http_status(:forbidden)
+    expect(Rails.logger).to have_received(:error).with("Errorwatch dashboard authorization failed: RuntimeError")
+  ensure
+    Errorwatch.configuration.dashboard_authorization = previous
+  end
 end

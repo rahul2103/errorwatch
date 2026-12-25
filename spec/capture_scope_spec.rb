@@ -59,4 +59,22 @@ RSpec.describe Errorwatch::CaptureScope do
     end
     expect(logger).to have_received(:error).with("Errorwatch client IP capture failed: StandardError")
   end
+
+  it "logs unexpected automatic capture failures" do
+    allow(Errorwatch::Capture).to receive(:call).and_raise(StandardError, "capture failed")
+    allow(Rails.logger).to receive(:error)
+
+    expect(described_class.capture(exception)).to be_nil
+    expect(Rails.logger).to have_received(:error).with("Errorwatch automatic capture failed: StandardError")
+  end
+
+  it "logs client information failures and returns no client information" do
+    allow(ActionDispatch::Request).to receive(:new).and_raise(StandardError, "invalid request")
+    allow(Rails.logger).to receive(:error)
+
+    described_class.with_scope(request_env: {}) do
+      expect(described_class.client_context).to eq({})
+    end
+    expect(Rails.logger).to have_received(:error).with("Errorwatch client information capture failed: StandardError")
+  end
 end

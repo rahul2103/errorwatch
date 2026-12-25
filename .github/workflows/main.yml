@@ -30,10 +30,3 @@ jobs:
           bundler-cache: true
       - name: Run gem specs with coverage
         run: bundle exec rspec
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-ruby-${{ matrix.ruby }}
-          path: coverage/
-          if-no-files-found: warn
