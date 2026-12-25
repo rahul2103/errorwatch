@@ -1,5 +1,42 @@
-<h1>Errorwatch issues</h1>
-<div id="errorwatch-issues" data-poll-url="<%= h poll_path %>">
-  <%= render "table", issues: @issues %>
+<nav class="ew-breadcrumb" aria-label="Breadcrumb">
+  <strong>Issues</strong>
+</nav>
+
+<div class="ew-card">
+  <%= form_with url: issues_path, method: :get, local: true, class: "ew-toolbar" do %>
+    <label class="ew-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 20-5.2-5.2a7 7 0 1 0-1 1L20 21l1-1ZM5 11a6 6 0 1 1 12 0 6 6 0 0 1-12 0Z"/></svg>
+      <%= search_field_tag "q[#{Errorwatch::IssuesController::SEARCH_FIELD}]", @search_params[Errorwatch::IssuesController::SEARCH_FIELD], placeholder: "Search by exception, message, path, or environment", autocomplete: "off", aria: { label: "Search issues" } %>
+    </label>
+    <%= submit_tag "Apply Filters", class: "ew-primary-button" %>
+    <% active_filter_count = %w[environment_eq status_eq exception_class_eq].count { |key| @search_params[key].present? } %>
+    <details class="ew-advanced-filter">
+      <summary class="ew-icon-button" aria-label="Advanced filters<%= ", #{active_filter_count} active" if active_filter_count.positive? %>">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v2H3V5Zm3 6h12v2H6v-2Zm4 6h4v2h-4v-2Z"/></svg>
+        <% if active_filter_count.positive? %>
+          <span class="ew-filter-count" aria-hidden="true"><%= active_filter_count %></span>
+        <% end %>
+      </summary>
+      <div class="ew-filter-panel">
+        <h2>Advanced filters</h2>
+        <%= label_tag "q_environment_eq", "Environment" %>
+        <%= text_field_tag "q[environment_eq]", @search_params["environment_eq"], placeholder: "All environments", class: "ew-filter-input" %>
+        <%= label_tag "q_exception_class_eq", "Exception class" %>
+        <%= text_field_tag "q[exception_class_eq]", @search_params["exception_class_eq"], placeholder: "All exception classes", class: "ew-filter-input" %>
+        <%= label_tag "q_status_eq", "Status" %>
+        <%= select_tag "q[status_eq]", options_for_select([["All statuses", ""], "Open", "Resolved", "Archived"], @search_params["status_eq"]), class: "ew-filter-input" %>
+        <div class="ew-filter-actions">
+          <%= link_to "Clear", issues_path(q: { Errorwatch::IssuesController::SEARCH_FIELD => @search_params[Errorwatch::IssuesController::SEARCH_FIELD] }), class: "ew-filter-clear" %>
+          <%= submit_tag "Apply Filters", class: "ew-primary-button" %>
+        </div>
+      </div>
+    </details>
+    <%= link_to issues_path, class: "ew-icon-button", aria: { label: "Reset all filters" }, title: "Reset all filters" do %>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.76-4.24L13 11h7V4l-2.35 2.35Z"/></svg>
+    <% end %>
+  <% end %>
+
+  <div id="errorwatch-issues" data-poll-url="<%= h poll_path %>">
+    <%= render "table", issues: @issues %>
+  </div>
 </div>
-<%= javascript_include_tag "errorwatch/poll" %>

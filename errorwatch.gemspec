@@ -25,7 +25,6 @@ Gem::Specification.new do |spec|
   # spec.metadata["rubygems_mfa_required"] = "true"
 
   # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
   spec.files = Dir.chdir(__dir__) do
     Dir["{app,bin,config,db,lib,sig}/**/*", "LICENSE.txt", "CHANGELOG.md", "README.md"]
       .select { |file| File.file?(file) }
@@ -35,4 +34,5 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "rails", ">= 5.0", "< 9.0"
+  spec.add_dependency "ransack", ">= 2.4", "< 5.0"
 end

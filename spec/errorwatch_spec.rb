@@ -10,6 +10,12 @@ RSpec.describe Errorwatch do
     expect(Errorwatch.configuration.retention_days).to eq(30)
   end
 
+  it "identifies common operating systems without mistaking Android or ChromeOS for Linux" do
+    expect(Errorwatch::Occurrence.client_os("Mozilla/5.0 (Linux; Android 14)")).to eq("Android")
+    expect(Errorwatch::Occurrence.client_os("Mozilla/5.0 (X11; CrOS x86_64)")).to eq("ChromeOS")
+    expect(Errorwatch::Occurrence.client_os("Example client")).to eq("Unknown")
+  end
+
   it "captures an exception into one issue and occurrence" do
     ActiveJob::Base.queue_adapter = :test
     Errorwatch.capture_exception(StandardError.new("boom"), context: { user_id: 123 })

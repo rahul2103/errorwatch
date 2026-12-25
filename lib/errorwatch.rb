@@ -3,6 +3,7 @@
 require_relative "errorwatch/version"
 require "securerandom"
 require "json"
+require "ransack"
 
 module Errorwatch
   class << self
@@ -28,7 +29,12 @@ end
 
 require_relative "errorwatch/configuration"
 require_relative "errorwatch/capture"
+require_relative "errorwatch/capture_scope"
 require_relative "errorwatch/capture_processor"
+require_relative "errorwatch/controller_capture"
+require_relative "errorwatch/job_capture"
+require_relative "errorwatch/mailer_capture"
+require_relative "errorwatch/cable_capture"
 require_relative "errorwatch/rack_middleware"
 require_relative "errorwatch/engine"
 require_relative "errorwatch/railtie"

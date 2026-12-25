@@ -1,10 +1,141 @@
-<h1><%= h @issue.exception_class || "Message" %></h1>
-<p>Status: <%= h @issue.status %></p>
+<nav class="ew-breadcrumb" aria-label="Breadcrumb">
+  <%= link_to "Issues", issues_path %>
+  <span>/</span>
+  <strong>Details</strong>
+</nav>
 
-<% @occurrences.each do |occurrence| %>
-  <section>
-    <h2><%= h occurrence.occurred_at %></h2>
-    <p><%= h occurrence.message %></p>
-    <pre><%= h occurrence.backtrace %></pre>
-  </section>
-<% end %>
+<div class="ew-detail">
+  <header class="ew-card ew-detail-header">
+    <div class="ew-detail-title">
+      <div class="ew-detail-eyebrow">
+        <span class="ew-status ew-status-<%= h @issue.status.downcase %>"><%= h @issue.status %></span>
+        <span>Issue #<%= @issue.id %></span>
+      </div>
+      <h1><%= h @issue.exception_class || "Message" %></h1>
+      <p><%= h @issue.environment %> · <%= @issue.occurrences_count %> total occurrences</p>
+    </div>
+    <div class="ew-detail-actions" aria-label="Issue actions">
+      <% %w[Open Resolved Archived].each do |status| %>
+        <%= button_to status, issue_path(@issue), method: :patch, params: { status: status }, class: ["ew-secondary-button", (@issue.status == status ? "active" : nil)].compact.join(" ") %>
+      <% end %>
+      <%= button_to "Delete", issue_path(@issue), method: :delete, class: "ew-danger-button", form: { onsubmit: "return confirm('Soft delete this issue?')" } %>
+    </div>
+  </header>
+
+  <div class="ew-detail-grid">
+    <div class="ew-detail-main">
+      <% if @occurrence %>
+        <section class="ew-card ew-occurrence">
+          <div class="ew-occurrence-header">
+            <div>
+              <span class="ew-detail-label">EVENT DETAILS</span>
+              <h2>Occurrence</h2>
+              <p><%= l(@occurrence.occurred_at, format: :long) %></p>
+            </div>
+            <nav class="ew-occurrence-navigation" aria-label="Occurrence navigation">
+              <% if @newer_occurrence %>
+                <%= link_to "Latest", issue_path(@issue), class: "ew-occurrence-link" %>
+                <%= link_to "← Newer", issue_path(@issue, occurrence_id: @newer_occurrence.id), class: "ew-occurrence-link", rel: "prev" %>
+              <% else %>
+                <span class="ew-occurrence-current">Latest</span>
+                <span class="ew-occurrence-link ew-occurrence-disabled">← Newer</span>
+              <% end %>
+              <% if @older_occurrence %>
+                <%= link_to "Older →", issue_path(@issue, occurrence_id: @older_occurrence.id), class: "ew-occurrence-link", rel: "next" %>
+              <% else %>
+                <span class="ew-occurrence-link ew-occurrence-disabled">Older →</span>
+              <% end %>
+            </nav>
+          </div>
+
+          <div class="ew-event-content">
+            <section class="ew-event-section">
+              <div class="ew-section-heading">
+                <h3>Message</h3>
+                <span>Captured error</span>
+              </div>
+              <pre class="ew-code-block ew-message"><%= @occurrence.message.present? ? h(@occurrence.message) : "No message available." %></pre>
+            </section>
+
+            <section class="ew-event-section">
+              <div class="ew-section-heading">
+                <h3>Backtrace</h3>
+                <span>Most recent call first</span>
+              </div>
+              <% frames = @occurrence.backtrace.to_s.lines %>
+              <% if frames.length > 8 %>
+                <div class="ew-backtrace-container">
+                  <details class="ew-backtrace-more">
+                    <summary>
+                      <span class="ew-expand-label">Show remaining frames</span>
+                      <span class="ew-collapse-label">Hide remaining frames</span>
+                    </summary>
+                    <pre class="ew-code-block ew-backtrace"><%= h frames.join %></pre>
+                  </details>
+                  <pre class="ew-code-block ew-backtrace ew-backtrace-preview"><%= h frames.first(8).join %></pre>
+                </div>
+              <% else %>
+                <pre class="ew-code-block ew-backtrace"><%= frames.any? ? h(frames.join) : "No backtrace available." %></pre>
+              <% end %>
+            </section>
+          </div>
+        </section>
+      <% else %>
+        <div class="ew-card ew-occurrence-empty">
+          <strong>No occurrence details available</strong>
+          <p>Occurrence details may have expired according to the retention policy. The issue's total count remains available.</p>
+        </div>
+      <% end %>
+    </div>
+
+    <aside class="ew-detail-sidebar" aria-label="Issue information">
+      <section class="ew-card ew-info-card">
+        <h2>Issue summary</h2>
+        <dl class="ew-info-list">
+          <div><dt>Occurrences</dt><dd><%= @issue.occurrences_count %> total</dd></div>
+          <div><dt>First seen</dt><dd><%= @issue.first_seen_at ? l(@issue.first_seen_at, format: :long) : "—" %></dd></div>
+          <div><dt>Last seen</dt><dd><%= @issue.last_seen_at ? l(@issue.last_seen_at, format: :long) : "—" %></dd></div>
+          <div><dt>Environment</dt><dd><%= h @issue.environment %></dd></div>
+        </dl>
+      </section>
+
+      <% if @occurrence %>
+        <section class="ew-card ew-info-card">
+          <h2>Event information</h2>
+          <dl class="ew-info-list ew-occurrence-meta">
+            <div><dt>Occurred at</dt><dd><%= l(@occurrence.occurred_at, format: :long) %></dd></div>
+            <% if @occurrence.http_method.present? || @occurrence.request_path.present? %>
+              <div><dt>Request</dt><dd><%= h [@occurrence.http_method, @occurrence.request_path].compact.join(" ") %></dd></div>
+            <% end %>
+            <% if @occurrence.request_id.present? %>
+              <div><dt>Request ID</dt><dd><%= h @occurrence.request_id %></dd></div>
+            <% end %>
+            <% if @occurrence.job_class.present? %>
+              <div><dt>Job</dt><dd><%= h @occurrence.job_class %></dd></div>
+            <% end %>
+          </dl>
+        </section>
+        <% if @client_info["ip"].present? || @client_info["user_agent"].present? %>
+          <section class="ew-card ew-info-card ew-client-info">
+            <h2>Client information</h2>
+            <dl class="ew-info-list">
+              <% if @client_info["ip"].present? %>
+                <div><dt>IP address</dt><dd><%= h @client_info["ip"] %></dd></div>
+              <% end %>
+              <% if @client_info["user_agent"].present? %>
+                <div><dt>Operating system</dt><dd><%= h Errorwatch::Occurrence.client_os(@client_info["user_agent"]) %></dd></div>
+                <div><dt>User agent</dt><dd><%= h @client_info["user_agent"] %></dd></div>
+              <% end %>
+            </dl>
+          </section>
+        <% end %>
+        <% if @additional_context.present? %>
+          <details class="ew-card ew-info-card ew-event-context">
+            <summary>Additional context</summary>
+            <pre class="ew-code-block"><%= h @additional_context %></pre>
+          </details>
+        <% end %>
+      <% end %>
+    </aside>
+  </div>
+</div>

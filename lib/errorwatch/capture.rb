@@ -16,6 +16,10 @@ module Errorwatch
     def call
       return nil unless Errorwatch.configuration.capture_enabled
 
+      context = sanitize_context(@context)
+      client = CaptureScope.client_context
+      context["errorwatch_client"] = sanitize_context(client) unless client.empty?
+
       snapshot = {
         capture_id: @capture_id,
         occurred_at: Time.current.iso8601,
@@ -23,14 +27,15 @@ module Errorwatch
         exception_class: @exception&.class&.name,
         message: sanitize_text(@exception ? @exception.message : @message),
         backtrace: sanitize_backtrace(@exception&.backtrace),
-        context: sanitize_context(@context),
+        context: context,
         request_id: @context[:request_id] || @context["request_id"],
         request_path: @context[:path] || @context["path"],
         http_method: @context[:method] || @context["method"],
         job_class: @context[:job_class] || @context["job_class"]
       }
 
-      ProcessCaptureJob.perform_later(snapshot)
+      enqueued = CaptureScope.with_scope(suppress: true) { ProcessCaptureJob.perform_later(snapshot) }
+      raise "Errorwatch capture job was not enqueued" unless enqueued
       snapshot
     rescue StandardError => error
       Rails.logger.error("Errorwatch capture failed: #{error.class}")

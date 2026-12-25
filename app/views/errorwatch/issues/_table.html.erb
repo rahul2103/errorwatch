@@ -1,16 +1,46 @@
-<table>
-  <thead>
-    <tr><th>Exception</th><th>Environment</th><th>Status</th><th>Count</th><th>Last seen</th></tr>
-  </thead>
-  <tbody>
-    <% issues.each do |issue| %>
+<div class="ew-table-wrap">
+  <table class="ew-table">
+    <thead>
       <tr>
-        <td><%= link_to h(issue.exception_class || "Message"), issue_path(issue) %></td>
-        <td><%= h issue.environment %></td>
-        <td><%= h issue.status %></td>
-        <td><%= issue.occurrences_count %></td>
-        <td><%= h issue.last_seen_at %></td>
+        <th>FIRST / LAST SEEN <span class="ew-sort">↓</span></th>
+        <th>ISSUE</th>
+        <th>ENVIRONMENT</th>
+        <th>STATUS</th>
+        <th>COUNT</th>
+        <th>ACTION</th>
       </tr>
-    <% end %>
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      <% if issues.any? %>
+        <% issues.each do |issue| %>
+          <tr>
+            <td>
+              <span class="ew-date"><%= issue.last_seen_at ? l(issue.last_seen_at, format: :short) : "-" %></span>
+            </td>
+            <td>
+              <%= link_to issue_path(issue), class: "ew-issue-link" do %>
+                <span class="ew-code"><%= h(issue.exception_class || "Message") %></span>
+                <strong><%= h issue.fingerprint.to_s[0, 12] %></strong>
+              <% end %>
+            </td>
+            <td><span class="ew-muted"><%= h issue.environment %></span></td>
+            <td><span class="ew-status ew-status-<%= h issue.status.downcase %>"><%= h issue.status %></span></td>
+            <td><strong><%= issue.occurrences_count %></strong></td>
+            <td>
+              <div class="ew-actions">
+                <%= link_to issue_path(issue), class: "ew-action", aria: { label: "View issue" } do %>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C7 5 2.73 8.11 1 12c1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7Zm0 12a5 5 0 1 1 5-5 5 5 0 0 1-5 5Zm0-8a3 3 0 1 0 3 3 3 3 0 0 0-3-3Z"/></svg>
+                <% end %>
+                <%= button_to issue_path(issue), method: :delete, class: "ew-action", aria: { label: "Delete issue" }, form: { onsubmit: "return confirm('Soft delete this issue?')" } do %>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12Zm3.46-7.12 1.41-1.41L12 12.59l1.13-1.12 1.41 1.41L13.41 14l1.13 1.12-1.41 1.41L12 15.41l-1.13 1.12-1.41-1.41L10.59 14l-1.13-1.12ZM15.5 4l-1-1h-5l-1 1H5v2h14V4h-3.5Z"/></svg>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      <% else %>
+        <tr><td colspan="6"><div class="ew-empty">No issues found</div></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
