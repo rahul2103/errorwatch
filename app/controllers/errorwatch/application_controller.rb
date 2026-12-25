@@ -1,5 +1,6 @@
 module Errorwatch
   class ApplicationController < ActionController::Base
+    layout "errorwatch/application"
     protect_from_forgery with: :exception
 
     before_action :authorize_dashboard

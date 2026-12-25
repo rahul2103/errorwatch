@@ -66,8 +66,6 @@ module Errorwatch
         first_seen_at: Time.iso8601(@snapshot[:occurred_at]),
         last_seen_at: Time.iso8601(@snapshot[:occurred_at])
       )
-    rescue ActiveRecord::RecordNotUnique
-      raise
     end
 
     def issue_status_update(issue)

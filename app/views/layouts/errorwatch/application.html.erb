@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Errorwatch</title>
+    <%= csrf_meta_tags %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+    <%= stylesheet_link_tag "errorwatch/dashboard", media: "all" %>
+  </head>
+  <body class="ew-body">
+    <div class="ew-app">
+      <aside class="ew-sidebar">
+        <div class="ew-brand">
+          <span class="ew-brand-mark" aria-hidden="true">EW</span>
+          <span>Errorwatch</span>
+        </div>
+
+        <nav class="ew-navigation" aria-label="Errorwatch navigation">
+          <div class="ew-nav-group">
+            <div class="ew-nav-parent">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4Z"/></svg>
+              <span>Errors</span>
+              <span class="ew-nav-chevron">⌃</span>
+            </div>
+            <%= link_to issues_path, class: "ew-nav-child ew-nav-child-active" do %>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2Zm1 15h-2v-2h2Zm0-4h-2V7h2Z"/></svg>
+              <span>Issues</span>
+            <% end %>
+          </div>
+        </nav>
+      </aside>
+
+      <main class="ew-main">
+        <section class="ew-content">
+          <%= yield %>
+        </section>
+      </main>
+    </div>
+
+    <%= javascript_include_tag "errorwatch/poll" %>
+  </body>
+</html>
