@@ -1,6 +1,6 @@
 # Errorwatch
 
-Errorwatch 1.0.0 is a self-hosted Rails error tracker that stores issues and
+Errorwatch 1.0.1 is a self-hosted Rails error tracker that stores issues and
 occurrences in the host application's database. See the [changelog](CHANGELOG.md)
 for release notes.
 
@@ -23,24 +23,21 @@ bin/rails errorwatch:install:migrations
 bin/rails db:migrate
 ```
 
-Configure dashboard authorization in `config/initializers/errorwatch.rb`:
+The migration installation command also mounts Errorwatch at `/errorwatch`
+and creates `config/initializers/errorwatch.rb` if it does not already exist:
 
 ```ruby
 Errorwatch.configure do |config|
-  config.dashboard_authorization = ->(controller, _request) {
-    controller.respond_to?(:current_user) && controller.current_user&.admin?
-  }
+  config.dashboard_authorization = ->(_controller, _request) { true }
 end
 ```
 
-Mount the engine in `config/routes.rb`:
+**Warning:** This configuration allows anyone who can reach the dashboard to
+view error details and change issues, including in production. For restricted
+access, replace it with an authorization callback that returns `true` only for
+authorized requests. Existing initializers and Errorwatch mounts are preserved.
 
-```ruby
-mount Errorwatch::Engine => "/errorwatch"
-```
-
-Open `/errorwatch` in the host application. The dashboard is denied by default;
-the authorization callback must return `true` to allow access.
+Open `/errorwatch` in the host application.
 Its isolated layout loads the Inter font from Google Fonts, with system fonts
 as a fallback if the CDN is unavailable.
 

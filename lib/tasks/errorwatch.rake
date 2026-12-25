@@ -1,4 +1,11 @@
 namespace :errorwatch do
+  namespace :install do
+    task :migrations do
+      require "rails/generators"
+      Rails::Generators.invoke("errorwatch:install", [], destination_root: Rails.root.to_s)
+    end
+  end
+
   desc "Remove occurrence details older than the configured retention period"
   task cleanup: :environment do
     cutoff = Time.current - Errorwatch.configuration.retention_days.days
